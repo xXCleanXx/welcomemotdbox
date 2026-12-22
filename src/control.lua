@@ -1,3 +1,15 @@
-WelcomeMOTDBoxx = require('scripts/WelcomeMOTDBox/main')
-Informatron = require('scripts/informatron')
-require('scripts/remote-interface')
+local events = require("scripts.WelcomeMOTDBox.events")
+local informatron = require("scripts.informatron")
+
+script.on_init(events.initialize)
+script.on_configuration_changed(events.initialize)
+script.on_event(defines.events.on_player_created, events.created)
+script.on_event(defines.events.on_player_joined_game, events.joined)
+script.on_event(defines.events.on_gui_click, events.clicked)
+script.on_event(defines.events.on_gui_closed, events.closed)
+script.on_event(defines.events.on_runtime_mod_setting_changed, events.setting_changed)
+script.on_event(defines.events.on_player_display_resolution_changed, events.display_changed)
+script.on_event(defines.events.on_player_display_scale_changed, events.display_changed)
+script.on_event("welcomemotdbox", events.shortcut)
+
+remote.add_interface("welcomemotdbox", informatron)

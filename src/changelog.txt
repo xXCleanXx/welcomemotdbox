@@ -1,9 +1,31 @@
 ---------------------------------------------------------------------------------------------------
-Version: 1.0.437
-Date: 31.07.2024
+Version: 2.1.0
+Date: 2026-12-22
   Changes:
-    - Initial release
-  Locale:
-    - Added DE & EN
+    - Updated for Factorio 2.1 with and without Space Age.
+    - Open windows now reflect changes to the message and layout, and fit the player's display.
+    - The toolbar and window use dedicated sprites. The legacy logo signal remains available to existing circuits but is hidden from the signal picker.
   Bugfixes:
-    - None
+    - Rejoining with the message open no longer hides a required message.
+    - Closing the window with the inventory key or Escape, or opening another GUI, now clears the MOTD.
+    - Ignore buttons belonging to other mods and restore missing toolbar buttons on configuration changes.
+    - Removed the shared signal subgroup definition to avoid conflicts with other mods.
+  Locale:
+    - Added English and German shortcut labels and setting descriptions. Updated the Informatron help page.
+---------------------------------------------------------------------------------------------------
+Version: 2.0.0
+Date: 2024-10-21
+  Changes:
+    - Updated for Factorio 2.0.
+---------------------------------------------------------------------------------------------------
+Version: 1.0.438
+Date: 2024-08-06
+  Changes:
+    - Cleaned up the code and added an Informatron page.
+---------------------------------------------------------------------------------------------------
+Version: 1.0.437
+Date: 2024-07-31
+  Changes:
+    - Initial release.
+  Locale:
+    - Added German and English translations.

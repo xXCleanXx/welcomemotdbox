@@ -1,70 +1,77 @@
----Initializes
-function WelcomeMOTDBox.on_init()
-    -- In case mod is being added mid-game
-    for _, player in pairs(game.players) do
-        WelcomeMOTDBox.UpdateOverheadButton(player)
-    end
+local names = require("scripts.WelcomeMOTDBox.constants")
+local window = require("scripts.WelcomeMOTDBox.ui.window")
+local ensure_button = require("scripts.WelcomeMOTDBox.ui.overheadgui")
+
+local events = {}
+
+function events.initialize()
+  for _, player in pairs(game.players) do
+    ensure_button(player)
+    window.refresh(player)
+  end
 end
-script.on_init(WelcomeMOTDBox.on_init)
 
----Handles new player creation.
----@param event EventData.on_player_created Event data
-function WelcomeMOTDBox.on_player_created(event)
-    WelcomeMOTDBox.UpdateOverheadButton(game.get_player(event.player_index) --[[@as LuaPlayer]])
-    print("Weclome MOTD Box initialized - operating within normal parameteres...")
+---@param event EventData.on_player_created
+function events.created(event)
+  local player = game.get_player(event.player_index)
+  if player then ensure_button(player) end
 end
-script.on_event(defines.events.on_player_created, WelcomeMOTDBox.on_player_created)
 
----Handles mod changes.
-function WelcomeMOTDBox.on_configuration_changed()
-    for _, player in pairs(game.players) do
-        -- If a player had WelcomeMOTDBox open, close/reopen it to refresh its contents
-        local root = WelcomeMOTDBox.Get(player)
-        if root then
-            WelcomeMOTDBox.Close(player)
-            WelcomeMOTDBox.Open(player)
-        end
-    end
+---@param event EventData.on_player_joined_game
+function events.joined(event)
+  local player = game.get_player(event.player_index)
+  if not player then return end
+
+  ensure_button(player)
+  if settings.global["welcomemotdbox-force-user-motd"].value or player.mod_settings["welcomemotdbox-show-motd"].value then
+    window.open(player)
+  else
+    window.close(player)
+  end
 end
-script.on_configuration_changed(WelcomeMOTDBox.on_configuration_changed)
 
----@param event EventData.on_player_joined_game Event data
-function WelcomeMOTDBox.on_player_joined(event)
-    local player = game.get_player(event.player_index)
-    local root = WelcomeMOTDBox.Get(player --[[@as LuaPlayer]])
-
-    if settings.global["welcomemotdbox-force-user-motd"].value or settings.get_player_settings(event.player_index)["welcomemotdbox-show-motd"].value then
-        if root then
-            WelcomeMOTDBox.Close(player)
-        else
-            WelcomeMOTDBox.Open(player --[[@as LuaPlayer]])
-        end
-    end
+---@param event EventData.CustomInputEvent
+function events.shortcut(event)
+  local player = game.get_player(event.player_index)
+  if player then window.toggle(player) end
 end
-script.on_event(defines.events.on_player_joined_game, WelcomeMOTDBox.on_player_joined)
 
----Handles the keyboard shortcut
----@param event EventData.CustomInputEvent Event data
-function WelcomeMOTDBox.on_keyboard_shortcut(event)
-  WelcomeMOTDBox.Toggle(game.get_player(event.player_index) --[[@as LuaPlayer]])
+---@param event EventData.on_gui_click
+function events.clicked(event)
+  local element = event.element
+  if not element.valid or (element.name ~= names.button and element.name ~= names.close) then return end
+  if element.get_mod() ~= script.mod_name then return end
+
+  local player = game.get_player(event.player_index)
+  if not player then return end
+  if element.name == names.button then
+    window.toggle(player)
+  else
+    window.close(player)
+  end
 end
-script.on_event(WelcomeMOTDBox.name_event, WelcomeMOTDBox.on_keyboard_shortcut)
 
----Handles gui clicks, including for the overhead button.
----@param event EventData.on_gui_click Event data
-function WelcomeMOTDBox.on_gui_click(event)
-    if event.element.name == WelcomeMOTDBox.name_overhead_button then
-        WelcomeMOTDBox.Toggle(game.get_player(event.player_index) --[[@as LuaPlayer]])
-      return
-    end
-    if event.element.tags.root ~= "welcomemotdbox" then return end
-
-    local tags = event.element.tags
-    local action = tags.action
-    local player = game.get_player(event.player_index) --[[@as LuaPlayer]]
-
-    if action == WelcomeMOTDBox.action_close_button then
-        WelcomeMOTDBox.Close(player)
-    end
+---@param event EventData.on_gui_closed
+function events.closed(event)
+  local element = event.element
+  if element and element.valid and element.name == names.root and element.get_mod() == script.mod_name then
+    element.destroy()
+  end
 end
-script.on_event(defines.events.on_gui_click, WelcomeMOTDBox.on_gui_click)
+
+---@param event EventData.on_runtime_mod_setting_changed
+function events.setting_changed(event)
+  if event.setting_type ~= "runtime-global" or not event.setting:match("^welcomemotdbox%-") then return end
+  if event.setting == "welcomemotdbox-force-user-motd" then return end
+  for _, player in pairs(game.players) do
+    window.refresh(player)
+  end
+end
+
+---@param event EventData.on_player_display_resolution_changed|EventData.on_player_display_scale_changed
+function events.display_changed(event)
+  local player = game.get_player(event.player_index)
+  if player then window.refresh(player, true) end
+end
+
+return events
